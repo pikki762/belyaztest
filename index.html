@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="be">
+<head>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тэст: Правапіс галосных у беларускай мове</title>
+    <style>
+        :root {
+            --bg: #f8f9fa;
+            --card: #ffffff;
+            --primary: #4f46e5;
+            --text: #1f2937;
+            --border: #e5e7eb;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            background: var(--card);
+            max-width: 600px;
+            width: 100%;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header { background: var(--primary); color: white; padding: 30px; text-align: center; }
+        .header h1 { font-size: 1.25rem; margin: 0; }
+        .progress-container { background: #e0e7ff; height: 8px; }
+        .progress-bar { background: #818cf8; height: 100%; transition: width 0.5s ease; }
+
+        .quiz-body, .results-container { padding: 40px; }
+        .question-text { font-size: 1.4rem; font-weight: 700; margin-bottom: 30px; color: #111827; }
+        .options-container { display: flex; flex-direction: column; gap: 12px; margin-bottom: 30px; }
+
+        .option-label { display: flex; align-items: center; padding: 16px 20px; border: 2px solid var(--border); border-radius: 12px; cursor: pointer; transition: all 0.2s; font-weight: 500; }
+        .option-label:hover { border-color: var(--primary); background-color: #f5f3ff; }
+        .option-input { margin-right: 15px; accent-color: var(--primary); transform: scale(1.2); }
+
+        .btn { background: var(--primary); color: white; border: none; padding: 14px 28px; border-radius: 10px; font-weight: 600; cursor: pointer; width: 100%; }
+        .btn:disabled { background: #d1d5db; }
+
+        .review-explanation { background: #f9fafb; border-left: 4px solid var(--primary); padding: 15px; margin-top: 10px; margin-bottom: 20px; font-size: 0.9rem; }
+        .score-display { text-align: center; font-size: 1.8rem; font-weight: 800; margin-bottom: 30px; padding: 20px; border-radius: 12px; }
+        .score-high { color: #059669; background: #ecfdf5; border: 2px solid #059669; }
+        .score-mid  { color: #d97706; background: #fffbeb; border: 2px solid #d97706; }
+        .score-low  { color: #dc2626; background: #fef2f2; border: 2px solid #dc2626; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header"><h1>Правапіс галосных</h1></div>
+    <div class="progress-container"><div class="progress-bar" id="progress-bar"></div></div>
+
+    <div class="quiz-body" id="quiz-body">
+        <div id="question-counter" style="color: #6b7280; margin-bottom: 10px;"></div>
+        <div class="question-text" id="question-text"></div>
+        <div class="options-container" id="options-container"></div>
+        <button class="btn" id="next-btn" disabled>Далей</button>
+    </div>
+
+    <div class="results-container hidden" id="results-container">
+        <div class="score-display" id="score-display"></div>
+        <div id="review-container"></div>
+        <button class="btn" onclick="location.reload()">Прайсці з пачатку</button>
+    </div>
+</div>
+
+<script>
+    const quizData = [
+        { type: 'radio', question: 'У якім слове ў першым складзе перад націскам трэба пісаць «Я»?', options: ['с..кунда', 'м..довы', 'м..лодыя', 'дз..вятнаццаты'], correct: [1], explanation: 'Мёд — мядовы (пераход е/ё ў я ў першым складзе перад націскам).' },
+        { type: 'checkbox', question: 'Адзначце ўсе словы, дзе пішацца «Ы»:', options: ['др..вотня', 'бр..зент', 'х..рактар', 'інж..нер', 'р..монт'], correct: [0, 1, 3], explanation: 'Дровы — дрывотня, брызент, інжынер — словы, дзе о пераходзіць у ы.' },
+        { type: 'checkbox', question: 'Якія словы на канцы маюць «Э»?', options: ['куп..', 'філ..', 'кашн..', 'пік..', 'камюнік..'], correct: [0, 2], explanation: 'Купэ, кашнэ — запазычаныя словы з э на канцы.' },
+        { type: 'checkbox', question: 'Правільна напісаныя словы з канцавымі спалучэннямі:', options: ['камп\'ютэр', 'менеджар', 'лідар', 'Юпітар', 'шніцаль'], correct: [1, 2, 4], explanation: 'Менеджар, лідар, шніцаль — паводле правіл перадачы запазычаных слоў.' },
+        { type: 'checkbox', question: 'Літара «Ё» ці «Е» напісана ПРАВІЛЬНА:', options: ['ёдаформ', 'радыёграма', 'радыеактыўнасць', 'радыёметрыя', 'ётаваны'], correct: [0, 1, 2, 4], explanation: 'Ёдаформ, ётаваны, радыёграма, радыеактыўнасць — правільнае ўжыванне.' },
+        { type: 'checkbox', question: 'Дзе «Я» захоўваецца незалежна ад націску?', options: ['веялка', 'памяць', 'дзевятнаццаты', 'дробязь', 'сувязь'], correct: [0, 1, 3, 4], explanation: 'Я захоўваецца ў словах сувязь, памяць, дробязь, веялка.' },
+        { type: 'checkbox', question: 'Знайдзіце словы з ПАМЫЛКАМІ:', options: ['Токіё', 'Жэнева', 'сэкунда', 'цэрымонія', 'почырк'], correct: [0, 2, 3], explanation: 'Памылкі: Токіа, секунда, цырымонія.' },
+        { type: 'checkbox', question: 'Правільна напісаныя словы (Э/Е):', options: ['эра', 'экзэмпляр', 'рэдактар', 'дэталь', 'Эўропа'], correct: [0, 1, 2, 3], explanation: 'Эра, экзэмпляр, рэдактар, дэталь — правільна.' },
+        { type: 'text', question: 'СІНТЭЗ: Утварыце слова ад «радый» + «хімія»:', correct: ['радыяхімія', 'радыяхимия'], explanation: 'Радыяхімія — паводле правіла напісання я ў першым складзе перад націскам.' },
+        { type: 'text', question: 'Месца, дзе сякуць дровы:', correct: ['дрывотня'], explanation: 'Дрывотня — о пераходзіць у ы.' }
+    ];
+
+    let currentQuestionIndex = 0, userAnswers = [], score = 0;
+
+    function initQuiz() { loadQuestion(); }
+
+    function loadQuestion() {
+        const q = quizData[currentQuestionIndex];
+        document.getElementById('question-counter').textContent = `Пытанне ${currentQuestionIndex + 1} з ${quizData.length}`;
+        document.getElementById('question-text').textContent = q.question;
+        const optionsContainer = document.getElementById('options-container');
+        optionsContainer.innerHTML = '';
+
+        if (q.type === 'radio' || q.type === 'checkbox') {
+            q.options.forEach((opt, i) => {
+                optionsContainer.innerHTML += `<label class="option-label"><input type="${q.type}" class="option-input" name="q" value="${i}"> ${opt}</label>`;
+            });
+        } else {
+            optionsContainer.innerHTML = `<input type="text" class="option-label" style="width:100%; box-sizing:border-box;" id="text-ans" placeholder="Ваш адказ...">`;
+        }
+
+        document.getElementById('next-btn').disabled = true;
+        document.querySelectorAll('input').forEach(el => el.addEventListener('change', () => document.getElementById('next-btn').disabled = false));
+        document.querySelectorAll('input').forEach(el => el.addEventListener('input', () => document.getElementById('next-btn').disabled = false));
+        document.getElementById('progress-bar').style.width = (currentQuestionIndex / quizData.length) * 100 + '%';
+    }
+
+    document.getElementById('next-btn').addEventListener('click', () => {
+        const q = quizData[currentQuestionIndex];
+        let ans;
+        if (q.type === 'radio' || q.type === 'checkbox') {
+            ans = Array.from(document.querySelectorAll('input[name="q"]:checked')).map(el => parseInt(el.value));
+        } else {
+            ans = document.getElementById('text-ans').value.trim().toLowerCase();
+        }
+        userAnswers.push(ans);
+        currentQuestionIndex++;
+        if (currentQuestionIndex < quizData.length) loadQuestion(); else showResults();
+    });
+
+    function showResults() {
+        document.getElementById('quiz-body').classList.add('hidden');
+        document.getElementById('results-container').classList.remove('hidden');
+
+        score = 0;
+        let reviewHTML = '';
+        quizData.forEach((q, i) => {
+            let isCorrect = false;
+            if (q.type === 'radio' || q.type === 'checkbox') {
+                isCorrect = JSON.stringify(userAnswers[i].sort()) === JSON.stringify(q.correct.sort());
+            } else {
+                isCorrect = q.correct.includes(userAnswers[i]);
+            }
+            if (isCorrect) score++;
+            reviewHTML += `<div><strong>Пытанне ${i + 1}:</strong> ${isCorrect ? '✅' : '❌'} <div class="review-explanation">${q.explanation}</div></div>`;
+        });
+
+        const scoreEl = document.getElementById('score-display');
+        scoreEl.textContent = `Вынік: ${score} з ${quizData.length}`;
+        const p = (score / quizData.length) * 100;
+        scoreEl.className = 'score-display ' + (p >= 70 ? 'score-high' : p >= 40 ? 'score-mid' : 'score-low');
+        document.getElementById('review-container').innerHTML = reviewHTML;
+    }
+
+    initQuiz();
+</script>
+</body>
+</html>
